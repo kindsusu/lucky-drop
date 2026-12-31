@@ -1,0 +1,11 @@
+{
+  "name": "lucky-drop",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.cjs",
+    "check": "tsc --noEmit && biome lint src"
+  },
+  "dependencies": {"box2d-wasm": "7.0.0"},
+  "devDependencies": {"@biomejs/biome": "2.4.4", "typescript": "5.6.3"}
+}

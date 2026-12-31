@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; base-uri 'none'; form-action 'none'">
+<title>Lucky Drop · 구슬 추첨기</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%232753ff'/%3E%3Cpath fill='white' d='M20 4Q22 18 36 20Q22 22 20 36Q18 22 4 20Q18 18 20 4'/%3E%3C/svg%3E">
+<style>
+{{CSS}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+<symbol id="paletteIcon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c3 0 3-2 2-3.5s0-3 2-3h2A3 3 0 0 0 21 11a9 9 0 0 0-9-8Z"/><path stroke-width="3" d="M7 13h.1M9 8.5h.1M14 7.5h.1M17.5 11h.1"/></symbol>
+<symbol id="history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.65 2.65 0 1 1 4.1 2.2q-1.5 1-1.5 2.2M12 17v-.1"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V4h5M16 4h5v5M3 15v5h5m8 0h5v-5"/></symbol>
+<symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 4-3m5-6c1-2 2-3 4-3h3m-3-3 3 3-3 3"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="map" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="5" d="M8 5v14M16 5v14"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4q0-2.5 2.2-1.2L21 10.6q2 1.4 0 2.8L8.2 21.2Q6 22.5 6 20Z"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4q-1 0-1-2V5q0-2 2-2h9q2 0 2 2v.5"/></symbol>
+<symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
+</svg>
+<header>
+  <h1><svg viewBox="0 0 48 44" class="logo" aria-hidden="true"><path d="M5 9h11M2 18h9M7 27h5" stroke="#3056ff" stroke-width="4.3" stroke-linecap="round"/><circle cx="29" cy="21" r="17" fill="#3056ff"/><path d="M29 8Q30 19 41 21Q30 22 29 34Q27 23 17 21Q28 19 29 8" fill="white"/><circle cx="42" cy="6" r="5" fill="#ffbd24"/></svg>Lucky Drop</h1>
+  <nav><button id="colors"><svg><use href="#paletteIcon"/></svg>색상 설정</button><button id="log"><svg><use href="#history"/></svg>추첨 기록</button><button id="help"><svg><use href="#info"/></svg>사용 방법</button></nav>
+</header>
+<main>
+<section id="arena" aria-label="구슬 추첨판">
+  <canvas id="race" aria-label="레이스 추첨판" hidden></canvas>
+  <canvas id="board" aria-label="구슬이 핀과 범퍼를 지나 결승선으로 내려오는 추첨판"></canvas>
+  <div class="tools">
+    <label class="map"><svg><use href="#map"/></svg><select id="track" aria-label="코스"><optgroup label="클래식 레이스" id="classic"></optgroup><optgroup label="빠른 추첨"><option>스타 필드</option><option>지그재그</option><option>윈드밀</option></optgroup></select><svg><use href="#down"/></svg></label>
+    <div class="floatGroup">
+      <button id="speed" title="재생 속도 변경" aria-label="재생 속도 변경">1×</button>
+      <button id="full" title="전체 화면 (F)" aria-label="전체 화면"><svg><use href="#expand"/></svg></button>
+    </div>
+  </div>
+  <div id="toast" role="status" hidden></div>
+  <div id="caption">클래식 레이스</div>
+  <div id="live" hidden title="일시 정지 또는 계속하기"></div>
+  <button class="primary" id="focusStart">추첨 시작</button>
+  <div id="result" hidden>
+    <div class="resultCard">
+      <div class="star">★</div><div class="kicker">LUCKY DROP</div>
+      <h2>추첨 결과</h2>
+      <div id="winners" aria-live="polite"></div>
+      <div class="actions"><button id="copyResult" class="soft"><svg><use href="#copy"/></svg>복사</button><button id="return" class="primary">같은 명단으로 재추첨</button></div>
+    </div>
+  </div>
+</section>
+<aside>
+  <div class="heading"><h2>추첨 설정</h2><button id="more" aria-label="추가 설정" title="화면 해상도"><svg><use href="#tune"/></svg></button></div>
+  <fieldset id="config">
+    <div class="row"><label for="names">참가자</label><b id="count"></b><button class="link" id="clear">전체 지우기</button></div>
+    <textarea id="names" aria-describedby="hint" placeholder="참가자 이름을 입력하세요" autocomplete="off" spellcheck="false">사과, 레몬, 포도, 키위, 체리, 자두, 망고, 멜론</textarea>
+    <div id="hint">쉼표나 줄바꿈으로 구분 · 여러 개는 사과*3</div>
+    <div class="line"></div>
+    <div class="row">당첨 순위</div>
+    <div id="modes" role="group" aria-label="당첨 순위"><button aria-pressed="true">1등</button><button aria-pressed="false">꼴등</button><button aria-pressed="false">직접 지정</button><button aria-pressed="false">여러 명</button></div>
+    <div id="range" hidden><input aria-label="시작 순위" min="1" type="number" value="1" id="first">등<span id="until">부터 <input type="number" aria-label="끝 순위" min="1" value="3" id="last">등까지</span></div>
+    <div class="line"></div>
+    <label class="row toggle">구슬 스킬<input type="checkbox" id="skills" checked></label>
+    <label class="row toggle">자동 녹화<input type="checkbox" id="record"></label>
+  </fieldset>
+  <div class="actions"><button class="soft" id="mix" title="출발 순서 섞기"><svg><use href="#shuffle"/></svg>섞기</button><button class="primary" id="start" disabled><svg><use href="#play"/></svg><span>추첨 시작</span></button></div>
+</aside>
+</main>
+<dialog id="modal">
+  <div class="heading"><h2 id="title"></h2><button id="close" aria-label="닫기"><svg><use href="#cross"/></svg></button></div>
+  <div id="helpBody" hidden>
+    <h3>코스 선택</h3><p>왼쪽 위에서 코스를 선택하세요. 긴 레이스는 Yoru ni Kakeru를 추천합니다. 클래식 레이스에서는 결승 근처에서 속도가 느려집니다. 미니맵에 마우스를 올리면 해당 구간을 볼 수 있습니다. 짧게 끝내려면 빠른 추첨을 선택하세요.</p><h3>참가자 입력</h3><p>이름을 쉼표 또는 줄바꿈으로 구분해 입력하세요. 엑셀에서 복사한 열도 붙여 넣을 수 있습니다. ‘사과*3’은 구슬 3개, ‘사과/2’는 스킬 발동 가중치 2입니다. 최대 500개까지 지원합니다.</p>
+    <h3>추첨 방식</h3><p>섞기를 누르면 출발 위치가 바뀝니다. 결승선을 통과한 순서로 당첨자를 정합니다. 클래식 레이스에서는 마지막 한 개가 남으면 그 순위가 확정됩니다. 빠른 추첨에서만 23초 후 핀과 범퍼가 사라집니다. 구슬 스킬을 켜면 주변 구슬을 무작위로 밀어냅니다. 같은 이름이 여러 번 당첨될 수 있습니다.</p>
+    <h3>발표용 단축키</h3><p>F 전체 화면 · Space 추첨 시작 또는 일시 정지 · Esc 결과 닫기 또는 전체 화면 종료. 속도 버튼으로 1배, 2배, 4배를 전환하세요.</p>
+    <p>최근 30회 기록은 이 탭에서만 볼 수 있습니다. 새로고침하면 명단과 기록이 지워집니다. 자동 녹화는 추첨판만 동영상으로 저장합니다.</p>
+    <small>클래식 레이스 · LazyGyu (MIT) · Box2D / box2d-wasm</small>
+  </div>
+  <div id="options" hidden><label class="row">추첨판 해상도<select id="resolution"><option value="1280">기본</option><option value="1920" selected>고화질</option><option value="3840">초고화질</option></select></label><p>고화질은 긴 변 최대 1920픽셀, 초고화질은 화면 해상도에 맞춰 그립니다. 고해상도에서는 녹화 파일이 커질 수 있습니다.</p></div>
+  <div id="palette" hidden>
+    <div class="row">배경색<label class="link">직접 선택 <input type="color" id="background" value="#315cfa"></label></div>
+    <div id="presets"></div>
+    <div class="line"></div>
+    <div class="row">구슬 색상</div>
+    <p>색을 클릭하면 같은 이름의 구슬에 적용됩니다.</p>
+    <div id="swatches"></div>
+    <div class="actions"><button class="soft" id="restore">초기화</button><button class="primary" id="apply">완료</button></div>
+  </div>
+  <div id="records" hidden></div>
+</dialog>
+
+<script>
+{{JS}}
+</script>
+<!--
+{{LICENSE}}
+-->
+</body>
+</html>
